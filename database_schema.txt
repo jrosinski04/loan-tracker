@@ -28,7 +28,7 @@ CREATE TABLE public.payments (
   paid_by text NOT NULL,
   note text,
   loan_id uuid NOT NULL,
-  is_virtual boolean NOT NULL DEFAULT false,
+  type USER-DEFINED NOT NULL, -- PostgreSQL enum values: 'Bank Transfer', 'Cash', 'Virtual'
   CONSTRAINT payments_pkey PRIMARY KEY (id),
   CONSTRAINT payments_loan_id_fkey FOREIGN KEY (loan_id) REFERENCES public.loans(id)
 );

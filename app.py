@@ -179,23 +179,19 @@ def load_session():
 
 def calculate_payment_totals(payments, total_amount):
     actual_paid_raw = 0.0
-    virtual_balance = 0.0
 
     for payment in payments or []:
         amount = float(payment.get("amount", 0) or 0)
-
-        if bool(payment.get("is_virtual")):
-            virtual_balance += max(amount, 0)
         actual_paid_raw += amount
 
     balance = max(float(total_amount) - actual_paid_raw, 0.0)
-    return {"actual_paid_raw": actual_paid_raw, "virtual_balance": virtual_balance, "balance": balance}
+    return {"actual_paid_raw": actual_paid_raw, "balance": balance}
 
 def calculate_virtual_balance(payments, withdrawals):
     virtual_payments = sum(
         max(float(payment.get("amount", 0) or 0), 0)
         for payment in payments or []
-        if bool(payment.get("is_virtual"))
+        if payment.get("type") == "Virtual"
     )
     confirmed_withdrawals = sum(
         max(float(withdrawal.get("amount", 0) or 0), 0)
@@ -543,8 +539,9 @@ else:
             st.subheader("Record a Payment")
 
             with st.form("payment_form", clear_on_submit=True):
+                payment_action = None
                 if is_lender:
-                    payment_type = st.selectbox("Payment Type", ["Record payment from borrower", "Lend additional amount"])
+                    payment_action = st.selectbox("Payment Action", ["Record payment from borrower", "Lend additional amount"])
                     amount_label = "Amount"
                     min_val = 20.00
                     max_val = None
@@ -556,15 +553,16 @@ else:
                 amount = st.number_input(amount_label, min_value=min_val, max_value=max_val, step=1.0)
                 note = st.text_input("Note (optional)")
 
-                should_offer_virtual_destination = loan.get("virtual_account") and (is_borrower or (is_lender and payment_type == "Record payment from borrower"))
-                if should_offer_virtual_destination:
-                    payment_destination = st.selectbox(
-                        "Payment Destination",
-                        ["Bank account", "Virtual Account"]
-                    )
-                    is_virtual_payment = payment_destination == "Virtual Account"
-                else:
-                    is_virtual_payment = False
+                payment_methods = ["Bank Transfer", "Cash"]
+                can_use_virtual_payment = loan.get("virtual_account") and (
+                    is_borrower or payment_action == "Record payment from borrower"
+                )
+                if can_use_virtual_payment:
+                    payment_methods.append("Virtual")
+                payment_method = st.selectbox(
+                    "Payment Type",
+                    payment_methods,
+                )
 
                 send_notification = (
                     st.checkbox("Send notification", value=True)
@@ -574,13 +572,14 @@ else:
 
                 if st.form_submit_button("Submit Payment"):
                     if is_lender:
-                        if payment_type == "Record payment from borrower":
+                        if payment_action == "Record payment from borrower":
                             amt = amount  # positive
                             email_to = loan["borrower_email"]
                             subject = f"💸 Payment Recorded by Lender"
                             html = f"""
                                 <h1>Payment Recorded</h1>
                                 <p>A payment of <strong>£{amount:.2f}</strong> has been recorded towards the loan.</p>
+                                <p><strong>Payment method:</strong> {payment_method}</p>
                                 <p><em>Note:</em> {note if note else 'No additional notes provided.'}</p>
                             """
                         else:
@@ -590,16 +589,23 @@ else:
                             html = f"""
                                 <h1>Payment Recorded</h1>
                                 <p><strong>{username}</strong> has lent an additional <strong>£{amount:.2f}</strong>.</p>
+                                <p><strong>Payment method:</strong> {payment_method}</p>
                                 <p><em>Note:</em> {note if note else 'No additional notes provided.'}</p>
                             """
                     else:
                         amt = amount  # positive
                         email_to = loan["lender_email"]
                         subject = f"💸 New Loan Payment Received!"
+                        virtual_account_message = (
+                            "<p>The payment has been set aside in your virtual account.</p>"
+                            if payment_method == "Virtual"
+                            else ""
+                        )
                         html = f"""
                             <h1>Payment Received</h1>
                             <p><strong>{username}</strong> has made a payment of <strong>£{amount:.2f}</strong> towards the loan.</p>
-                            <p>The payment has been sent to your {'virtual account' if is_virtual_payment else 'bank account'}.</p>
+                            <p><strong>Payment method:</strong> {payment_method}</p>
+                            {virtual_account_message}
                             <p><em>Note:</em> {note if note else 'No additional notes provided.'}</p>
                         """
 
@@ -610,7 +616,7 @@ else:
                             "amount": amt,
                             "note": note,
                             "paid_by": email,
-                            "is_virtual": is_virtual_payment
+                            "type": payment_method,
                         }).execute()
 
                         # Send email notification
@@ -641,7 +647,7 @@ else:
             display_data = [{
                 "Date": p['created_at'][:10],
                 "Amount": f"£{p['amount']:.2f}",
-                "Destination": "Virtual Account" if p['is_virtual'] else "Bank Account",
+                "Payment Method": p["type"],
                 "Remaining": f"£{remaining_dict[p['id']]:.2f}",
                 "Note": p['note'] or "N/A",
             } for p in payments]
@@ -667,7 +673,7 @@ if loan and loan.get("virtual_account"):
         st.markdown("""
         ### What is the virtual account?
 
-        The virtual account lets a borrower set money aside for the lender without transferring it to the lender's bank account immediately. A borrower can choose **Virtual Account** as the payment destination when recording a payment.
+        The virtual account lets a borrower set money aside for the lender without transferring it to the lender's bank account immediately. A borrower can choose **Virtual** as the payment type when recording a payment.
 
         Virtual-account payments still count towards the loan's total paid and reduce the remaining loan balance. The money is recorded as belonging to the lender, but remains in the virtual account until it is withdrawn.
 
@@ -677,7 +683,7 @@ if loan and loan.get("virtual_account"):
 
         Once the borrower records the withdrawal, it is marked as confirmed and removed from the available virtual-account balance. The withdrawal does not change the loan's total paid or remaining loan balance because the original virtual payment has already been counted towards the loan.
 
-        When requesting a withdrawal, the lender should use the notes field to state how they would like to be paid. Please write **CASH** or **TRANSFER** in the notes so the borrower knows the preferred payout method.
+        When requesting a withdrawal, the lender should use the notes field to state how they would like to be paid. Please write **CASH** or **BANK TRANSFER** in the notes so the borrower knows the preferred payout method.
 
         The virtual account is a record of money set aside for the lender. It does not hold or transfer funds itself, and this app does not access either party's bank account.
         """)
@@ -712,5 +718,5 @@ with st.expander("📄 Privacy Policy"):
     """, unsafe_allow_html=True)
 
 st.markdown("""
-            <div style="text-align: right; font-size: 10px;">App version 1.2.2</div>
+            <div style="text-align: right; font-size: 10px;">App version 1.3</div>
             """, unsafe_allow_html=True)
