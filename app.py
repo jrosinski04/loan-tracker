@@ -200,6 +200,13 @@ def calculate_virtual_balance(payments, withdrawals):
     )
     return max(virtual_payments - confirmed_withdrawals, 0.0)
 
+def loan_email_summary(remaining_balance):
+    loan_tracker_url = "https://loan-tracker.streamlit.app"
+    return f"""
+        <p><strong>Remaining balance:</strong> £{remaining_balance:.2f}</p>
+        <p>See full loan details at <a href="{loan_tracker_url}">{loan_tracker_url}</a></p>
+    """
+
 def estimate_payoff_date(payments, balance):
     if balance <= 0:
         return datetime.now().date(), "Paid off"
@@ -429,7 +436,7 @@ else:
                                         "from": "info@zbuk.org",
                                         "to": loan["borrower_email"],
                                         "subject": "⚠️ Withdrawal requested from virtual account 💷",
-                                        "html": f"<p>{username} requested a virtual-account withdrawal of <strong>£{withdrawal_amount:.2f}</strong>. You have 14 days to issue the withdrawal.</p>",
+                                        "html": f"<p>{username} requested a virtual-account withdrawal of <strong>£{withdrawal_amount:.2f}</strong>. You have 14 days to issue the withdrawal.</p>{loan_email_summary(balance)}",
                                     })
                                 except Exception as error:
                                     stop_with_error(error)
@@ -469,7 +476,7 @@ else:
                                                 "from": "info@zbuk.org",
                                                 "to": loan["lender_email"],
                                                 "subject": "💷 Virtual-account withdrawal recorded ✅",
-                                                "html": f"<p>{username} recorded a virtual-account withdrawal of <strong>£{selected_amount:.2f}</strong>.</p>",
+                                                "html": f"<p>{username} recorded a virtual-account withdrawal of <strong>£{selected_amount:.2f}</strong>.</p>{loan_email_summary(balance)}",
                                             })
                                         except Exception as error:
                                             stop_with_error(error)
@@ -571,9 +578,18 @@ else:
                 )
 
                 if st.form_submit_button("Submit Payment"):
+                    amt = (
+                        -amount
+                        if is_lender and payment_action == "Lend additional amount"
+                        else amount
+                    )
+                    remaining_balance = max(
+                        float(loan["total_amount"]) - total_paid_raw - amt,
+                        0.0,
+                    )
+
                     if is_lender:
                         if payment_action == "Record payment from borrower":
-                            amt = amount  # positive
                             email_to = loan["borrower_email"]
                             subject = f"💸 Payment Recorded by Lender"
                             html = f"""
@@ -581,9 +597,9 @@ else:
                                 <p>A payment of <strong>£{amount:.2f}</strong> has been recorded towards the loan.</p>
                                 <p><strong>Payment method:</strong> {payment_method}</p>
                                 <p><em>Note:</em> {note if note else 'No additional notes provided.'}</p>
+                                {loan_email_summary(remaining_balance)}
                             """
                         else:
-                            amt = -amount  # negative
                             email_to = loan["borrower_email"]
                             subject = f"💸 New Loan Payment Recorded by Lender"
                             html = f"""
@@ -591,9 +607,9 @@ else:
                                 <p><strong>{username}</strong> has lent an additional <strong>£{amount:.2f}</strong>.</p>
                                 <p><strong>Payment method:</strong> {payment_method}</p>
                                 <p><em>Note:</em> {note if note else 'No additional notes provided.'}</p>
+                                {loan_email_summary(remaining_balance)}
                             """
                     else:
-                        amt = amount  # positive
                         email_to = loan["lender_email"]
                         subject = f"💸 New Loan Payment Received!"
                         virtual_account_message = (
@@ -607,6 +623,7 @@ else:
                             <p><strong>Payment method:</strong> {payment_method}</p>
                             {virtual_account_message}
                             <p><em>Note:</em> {note if note else 'No additional notes provided.'}</p>
+                            {loan_email_summary(remaining_balance)}
                         """
 
                     try:
@@ -718,5 +735,5 @@ with st.expander("📄 Privacy Policy"):
     """, unsafe_allow_html=True)
 
 st.markdown("""
-            <div style="text-align: right; font-size: 10px;">App version 1.3</div>
+            <div style="text-align: right; font-size: 10px;">App version 1.3.1</div>
             """, unsafe_allow_html=True)
