@@ -42,3 +42,7 @@ insert payments, based on the loan's recording permissions, and who may request
 or confirm withdrawals. The server actions repeat these checks, but RLS is
 still the database security boundary. Never use a Supabase service-role key or
 Resend API key in a `NEXT_PUBLIC_` variable.
+
+If Supabase rejects a refresh token as invalid, the proxy clears the stale
+session cookies so the user can sign in again instead of receiving a server
+error.

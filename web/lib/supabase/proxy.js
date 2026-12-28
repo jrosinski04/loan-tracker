@@ -1,6 +1,18 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
 
+function clearSupabaseAuthCookies(request) {
+  const authCookies = request.cookies
+    .getAll()
+    .filter(({ name }) => /^sb-.+-auth-token(?:\.\d+)?$/.test(name));
+
+  authCookies.forEach(({ name }) => request.cookies.delete(name));
+
+  const response = NextResponse.next({ request });
+  authCookies.forEach(({ name }) => response.cookies.delete(name));
+  return response;
+}
+
 export async function refreshSupabaseSession(request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -33,6 +45,10 @@ export async function refreshSupabaseSession(request) {
   });
 
   const { error } = await supabase.auth.getClaims();
+  if (error?.code === "refresh_token_not_found") {
+    return clearSupabaseAuthCookies(request);
+  }
+
   if (
     error &&
     error.name !== "AuthSessionMissingError" &&

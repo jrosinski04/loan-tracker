@@ -34,7 +34,7 @@ export default async function Home() {
       </section>
 
       <footer className="footer">
-        <span>2.0.0</span>
+        <span>2.0.2</span>
         <span>ZBUK Loan Tracker</span>
       </footer>
     </main>
