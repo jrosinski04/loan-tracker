@@ -911,7 +911,7 @@ tbody tr:last-child td {
 
   .user-actions {
     width: 100%;
-    justify-content: space-between;
+    justify-content: flex-end;
   }
 
   .dashboard-content {
@@ -970,5 +970,17 @@ tbody tr:last-child td {
   th,
   td {
     padding: 12px 9px;
+  }
+}
+
+@media (min-width: 350px) and (max-width: 520px) {
+  .dashboard-header {
+    align-items: center;
+    flex-direction: row;
+    gap: 12px;
+  }
+
+  .user-actions {
+    width: auto;
   }
 }

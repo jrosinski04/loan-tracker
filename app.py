@@ -745,5 +745,5 @@ with st.expander("📄 Privacy Policy"):
     """, unsafe_allow_html=True)
 
 st.markdown("""
-            <div style="text-align: right; font-size: 10px;">App version 1.3.2 (aligns with version 2.0.0 at loan.zbuk.org)</div>
+            <div style="text-align: right; font-size: 10px;">App version 1.3.2 (aligns with version 2.0.1 at loan.zbuk.org)</div>
             """, unsafe_allow_html=True)
