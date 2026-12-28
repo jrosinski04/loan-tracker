@@ -42,6 +42,14 @@ def stop_with_error(error):
     show_error_screen(error)
     st.stop()
 
+
+def show_app_migration_notice():
+    st.info(
+        "**A new app is available:** [loan.zbuk.org](https://loan.zbuk.org). "
+        "The current app will be discontinued soon; please start using the new app 🙂"
+    )
+
+
 ICON_DATA = "💸" 
 st.markdown("""
     <link rel="apple-touch-icon" href="{ICON_DATA}">
@@ -266,6 +274,7 @@ if user is None:
 if user is None or not user:
     st.title(TITLE)
     st.write("Please log in to view your dashboard.")
+    show_app_migration_notice()
 
     with st.form("login_form"):
         email = st.text_input("Email address")
@@ -331,6 +340,7 @@ else:
         loan = loans[0]
 
     # Main dashboard
+    show_app_migration_notice()
     col1, image, virtual_account_header, settings = st.columns([6,2,2,1])
 
     if loan.get('note') == "SEAT IBIZA":
@@ -735,5 +745,5 @@ with st.expander("📄 Privacy Policy"):
     """, unsafe_allow_html=True)
 
 st.markdown("""
-            <div style="text-align: right; font-size: 10px;">App version 1.3.1</div>
+            <div style="text-align: right; font-size: 10px;">App version 1.3.2 (aligns with version 2.0.0 at loan.zbuk.org)</div>
             """, unsafe_allow_html=True)
