@@ -48,6 +48,8 @@ jobs:
 
       - name: Run Payment Reminders
         env:
+          WEB_APP_URL: ${{ secrets.WEB_APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
@@ -62,8 +64,19 @@ jobs:
 
           # 3. Logic Check
           if [ "$HOUR" = "08" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "Condition met. Starting reminders..."
-            python -u reminders.py
+            if [ -n "$WEB_APP_URL" ]; then
+              if [ -z "$CRON_SECRET" ]; then
+                echo "CRON_SECRET is required when WEB_APP_URL is configured."
+                exit 1
+              fi
+              echo "Calling the web app reminder endpoint..."
+              curl --fail --silent --show-error \
+                -H "Authorization: Bearer $CRON_SECRET" \
+                "${WEB_APP_URL%/}/api/reminders"
+            else
+              echo "WEB_APP_URL is not configured. Running legacy reminders."
+              python -u reminders.py
+            fi
           else
             echo "Skipping reminders: only runs at 08:00 UTC."
           fi
