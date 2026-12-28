@@ -286,14 +286,11 @@ export default async function Dashboard({ searchParams }) {
     <main className="dashboard-shell">
       <header className="dashboard-header">
         <a className="brand" href="/dashboard" aria-label="Loan Tracker dashboard">
-          <span className="brand-mark" aria-hidden="true">
-            £
-          </span>
-          <span>Loan Tracker</span>
+          <img src="/zbuklogo.png" alt="ZBUK Logo" className="logo" />
+          <span>ZBUK Loan Tracker</span>
         </a>
         <div className="user-actions">
-          <span className="welcome-user">Hi, {username}</span>
-          <SettingsPanel />
+          <SettingsPanel username={username} />
         </div>
       </header>
 

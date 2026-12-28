@@ -82,6 +82,12 @@ a {
   font-size: 19px;
 }
 
+.logo {
+  display:grid;
+  width: 34px;
+  height: 34px;
+}
+
 .status-pill {
   gap: 8px;
   border: 1px solid var(--border);
@@ -783,6 +789,20 @@ tbody tr:last-child td {
   display: flex;
   align-items: center;
   list-style: none;
+}
+
+.settings-menu summary.status-pill {
+  cursor: pointer;
+}
+
+.settings-menu summary.status-pill:hover {
+  border-color: rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.settings-menu summary.status-pill:focus-visible {
+  outline: 2px solid #a99aff;
+  outline-offset: 3px;
 }
 
 .settings-menu summary::-webkit-details-marker {

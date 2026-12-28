@@ -18,20 +18,14 @@ export default async function Home() {
     <main className="page-shell">
       <header className="topbar">
         <a className="brand" href="/" aria-label="Loan Tracker home">
-          <span className="brand-mark" aria-hidden="true">
-            £
-          </span>
-          <span>Loan Tracker</span>
+          <img src="/zbuklogo.png" alt="ZBUK Logo" className="logo" />
+          <span>ZBUK Loan Tracker</span>
         </a>
-        <span className="status-pill">
-          <span className="status-dot" aria-hidden="true" />
-          Private loan dashboard
-        </span>
       </header>
 
       <section className="welcome-card login-card" aria-labelledby="welcome-title">
         <div className="eyebrow">Welcome back</div>
-        <h1 id="welcome-title">Your loans, all in one place.</h1>
+        <br></br>
         <p className="intro">
           Sign in to view your loan balance, payment history, and account
           updates.
@@ -40,8 +34,8 @@ export default async function Home() {
       </section>
 
       <footer className="footer">
-        <span>Private loan tracking, without the guesswork.</span>
-        <span>Loan Tracker</span>
+        <span>2.0.0</span>
+        <span>ZBUK Loan Tracker</span>
       </footer>
     </main>
   );
