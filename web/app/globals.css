@@ -434,6 +434,11 @@ h1 {
   margin-top: 20px;
 }
 
+.gauge-info-card .next-payment-label {
+  display: block;
+  margin-top: 14px;
+}
+
 .gauge-info-card .estimate-value {
   margin-top: 8px;
   font-size: 17px;

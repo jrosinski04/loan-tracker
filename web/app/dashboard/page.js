@@ -67,6 +67,62 @@ function estimatePayoff(payments, balance) {
   }).format(estimated)}`;
 }
 
+function getNextPaymentDate(paymentDay, payments) {
+  const day = Number(paymentDay);
+  if (!Number.isInteger(day) || day < 1 || day > 31) {
+    return null;
+  }
+
+  const now = new Date();
+  const today = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+  );
+
+  const latestPayment = payments.reduce((latest, payment) => {
+    const paymentDate = new Date(payment.created_at);
+    return !latest || paymentDate > latest ? paymentDate : latest;
+  }, null);
+
+  const latestPaymentDate =
+    latestPayment &&
+    new Date(
+      Date.UTC(
+        latestPayment.getUTCFullYear(),
+        latestPayment.getUTCMonth(),
+        latestPayment.getUTCDate()
+      )
+    );
+
+  let year = today.getUTCFullYear();
+  let month = today.getUTCMonth();
+  let candidate = new Date(
+    Date.UTC(year, month, Math.min(day, new Date(Date.UTC(year, month + 1, 0)).getUTCDate()))
+  );
+
+  if (candidate < today) {
+    month += 1;
+  } else if (candidate.getTime() === today.getTime() &&
+             latestPaymentDate?.getTime() === today.getTime()) {
+    month += 1;
+  }
+
+  if (month > 11) {
+    year += Math.floor(month / 12);
+    month %= 12;
+  }
+
+  candidate = new Date(
+    Date.UTC(year, month, Math.min(day, new Date(Date.UTC(year, month + 1, 0)).getUTCDate()))
+  );
+
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(candidate);
+}
+
 function PaymentGauge({ title, value, maximum, currency, color }) {
   const radius = 82;
   const pathLength = Math.PI * radius;
@@ -269,6 +325,10 @@ export default async function Dashboard({ searchParams }) {
   );
   const currency = selectedLoan?.currency || "GBP";
   const payoffEstimate = estimatePayoff(payments, balance);
+  const nextPaymentDate = getNextPaymentDate(
+    selectedLoan?.payment_day,
+    payments
+  );
   const isSeatIbiza = selectedLoan?.note === "SEAT IBIZA";
   const isBorrower =
     selectedLoan?.borrower_email?.toLowerCase() === user.email?.toLowerCase();
@@ -350,6 +410,10 @@ export default async function Dashboard({ searchParams }) {
                 <div className="card-label payoff-label">Estimated payoff</div>
                 <h2 className="estimate-value">
                   {payoffEstimate || "Not enough payment history"}
+                </h2>
+                <div className="card-label next-payment-label">Next payment</div>
+                <h2 className="estimate-value">
+                  {nextPaymentDate || "Not scheduled"}
                 </h2>
                 <div className="card-detail">
                   {selectedLoan.note || "Loan"} · {otherPartyLabel}: {otherPartyName}
